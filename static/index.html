@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>繁转简翻译</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #13161f;
+      --panel-2: #181c27;
+      --border: #252b3b;
+      --text: #eef2ff;
+      --muted: #8b95ad;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #1f2433 0%, #12151f 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      place-items: center;
+      position: relative;
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .logo::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 13px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.55), rgba(255, 255, 255, 0.05) 55%, rgba(59, 130, 246, 0.35));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+    .brand p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.01em;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(16, 185, 129, 0.35); background: var(--green-soft); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    button, .btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn:hover { border-color: #3d465f; background: #202636; }
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0d12;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #fbbf24; border-color: #fbbf24; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: var(--red-soft); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-green { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); background: var(--green-soft); }
+    .btn-green:hover { background: rgba(16, 185, 129, 0.25); }
+
+    /* Stats Grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-val.accent { color: var(--accent); }
+    .stat-val.green { color: var(--green); }
+    .stat-val.blue { color: var(--blue); }
+
+    /* Config + Dropzone Panel */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .config-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .field select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .field select:focus { border-color: var(--accent); }
+    .field input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .dropzone {
+      border: 2px dashed #31394f;
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      background: rgba(24, 28, 39, 0.55);
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: scale(1.005);
+    }
+    .dropzone h2 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .dropzone p { font-size: 13px; color: var(--muted); }
+    .dropzone .tags {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    /* Queue Header */
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .queue-header h3 { font-size: 15px; font-weight: 600; }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Task Row */
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+    .task-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .task-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .task-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .task-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 440px;
+    }
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.queued { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .badge.converting { background: var(--blue-soft); color: #60a5fa; }
+    .badge.exporting_kfx { background: var(--accent-soft); color: #fbbf24; }
+    .badge.done { background: var(--green-soft); color: #34d399; }
+    .badge.error, .badge.cancelled { background: var(--red-soft); color: #f87171; }
+
+    .task-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 7px;
+      background: #0e1118;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #f59e0b);
+      transition: width 0.3s ease;
+    }
+    .progress-fill.done { background: var(--green); }
+    .task-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .error-msg {
+      font-size: 12px;
+      color: #fca5a5;
+      background: var(--red-soft);
+      padding: 8px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+
+    /* Preview Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 1120px;
+      width: 100%;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-body {
+      padding: 16px;
+      overflow: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .preview-col span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .preview-col img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="bubbleGrad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde68a"/>
+                <stop offset="55%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#ea580c"/>
+              </linearGradient>
+            </defs>
+            <path d="M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-6.2l-3.8 2.8c-.5.37-1.2.01-1.2-.61V17.5H5.5A2.5 2.5 0 0 1 3 15V7a2.5 2.5 0 0 1 2.5-2.5Z" stroke="url(#bubbleGrad)" stroke-width="1.75" stroke-linejoin="round"/>
+            <path d="M14.8 8.2v5.6M11.6 8.2v3.6M8.4 8.2v5.6" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>繁转简翻译</h1>
+            <span class="brand-tag">Local KFX</span>
+          </div>
+          <p>白底气泡精准繁转简 · 原画音效无损保留 · 零费用本地批处理</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="kfxStatus" class="pill"><span class="dot"></span>检测 KFX 引擎…</span>
+        <button onclick="openOutputDir()">📂 打开输出文件夹</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">队列总本数</div>
+        <div id="statTotal" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已完成</div>
+        <div id="statDone" class="stat-val green">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">进行中 / 排队</div>
+        <div id="statPending" class="stat-val blue">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已转简体气泡</div>
+        <div id="statBubbles" class="stat-val accent">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="config-bar">
+        <label class="field">
+          导出格式
+          <select id="exportFormat">
+            <option value="kfx" selected>亚马逊 KFX（Kindle 推荐）</option>
+            <option value="both">KFX + EPUB 同时保留</option>
+            <option value="epub">仅 EPUB</option>
+          </select>
+        </label>
+        <label class="field">
+          繁转简词库
+          <select id="openccConfig">
+            <option value="hk2s" selected>香港繁体 → 简体（港漫/Kmoe常用）</option>
+            <option value="tw2sp">台湾繁体 → 简体（台版常用）</option>
+            <option value="t2s">通用繁体 → 简体</option>
+          </select>
+        </label>
+        <label class="field">
+          嵌字字体
+          <select id="fontWeight">
+            <option value="medium" selected>思源黑体 · 中等（墨水屏推荐）</option>
+            <option value="bold">思源黑体 · 粗体</option>
+            <option value="regular">思源黑体 · 常规</option>
+          </select>
+        </label>
+        <label class="field" style="cursor:pointer;">
+          <input type="checkbox" id="skipCover" checked />
+          跳过封面/尾页
+        </label>
+      </div>
+
+      <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <input id="fileInput" type="file" multiple accept=".kfx,.kfx-zip,.epub,.mobi,.azw3,.azw,.cbz,.zip" style="display:none" />
+        <h2>把几十本漫画直接拖到这里，松手即自动批量转换</h2>
+        <p id="uploadHint">支持直接拖入 .kfx / .epub / .mobi / .azw3 / .cbz / .zip · 自动排队逐本转简体并导出到 ~/Downloads/Manga_Simplified_KFX</p>
+        <div class="tags">
+          <span class="tag">✓ 只改白底对话框</span>
+          <span class="tag">✓ 跳过简繁同形字（无损保留原图）</span>
+          <span class="tag">✓ 不动音效与旁白</span>
+          <span class="tag">✓ 书名元数据同步转简体</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="queue-header">
+        <h3>转换队列</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="outputPathLabel" style="font-size:12px;color:var(--muted);"></span>
+          <button class="btn-sm" onclick="clearFinished()">清理已完成</button>
+        </div>
+      </div>
+      <div id="taskList" class="task-list">
+        <div class="empty-state">还没有任务，拖几本 Kmoe 漫画进来试试吧</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Modal -->
+  <div id="previewModal" class="modal-backdrop" onclick="if(event.target===this) closePreview()">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="previewTitle">效果对比</strong>
+        <button class="btn-sm" onclick="closePreview()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="preview-col">
+          <span>原版繁体</span>
+          <img id="prevOrig" src="" alt="原版" />
+        </div>
+        <div class="preview-col">
+          <span>简体转换后</span>
+          <img id="prevSimp" src="" alt="简体" />
+        </div>
+      </div>
+      <div id="previewPager" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <script>
+    let latestState = null;
+    let activePreviewTask = null;
+    let activePreviewIdx = 0;
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+
+    ["dragenter", "dragover"].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+    dropzone.addEventListener("drop", e => {
+      const files = e.dataTransfer.files;
+      if (files && files.length) uploadFiles(files);
+    });
+    fileInput.addEventListener("change", e => {
+      if (e.target.files && e.target.files.length) {
+        uploadFiles(e.target.files);
+        e.target.value = "";
+      }
+    });
+
+    async function uploadFiles(fileList) {
+      const hint = document.getElementById("uploadHint");
+      hint.textContent = `正在上传 ${fileList.length} 本漫画并加入队列…`;
+      const fd = new FormData();
+      for (const f of fileList) fd.append("files", f);
+      fd.append("export_format", document.getElementById("exportFormat").value);
+      fd.append("opencc_config", document.getElementById("openccConfig").value);
+      fd.append("font_weight", document.getElementById("fontWeight").value);
+      fd.append("skip_cover", document.getElementById("skipCover").checked ? "true" : "false");
+
+      try {
+        const resp = await fetch("/api/upload", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "上传失败");
+        hint.textContent = `已加入 ${data.added.length} 本漫画到转换队列！继续拖入可随时追加。`;
+        fetchStatus();
+      } catch (err) {
+        hint.textContent = "上传出错：" + err.message;
+      }
+    }
+
+    function statusText(st) {
+      const map = {
+        queued: "排队中",
+        converting: "白底气泡转简体中",
+        exporting_kfx: "正在编译亚马逊 KFX",
+        done: "已完成",
+        error: "出错",
+        cancelled: "已取消"
+      };
+      return map[st] || st;
+    }
+
+    async function fetchStatus() {
+      try {
+        const resp = await fetch("/api/status");
+        const data = await resp.json();
+        latestState = data;
+        render(data);
+      } catch (e) {}
+    }
+
+    function render(data) {
+      const kfxEl = document.getElementById("kfxStatus");
+      if (data.kfx_available) {
+        kfxEl.className = "pill ok";
+        kfxEl.innerHTML = '<span class="dot"></span>KFX 原生导出已就绪';
+      } else {
+        kfxEl.className = "pill";
+        kfxEl.innerHTML = '<span class="dot"></span>未检测到 Calibre';
+      }
+
+      document.getElementById("statTotal").textContent = data.stats.total;
+      document.getElementById("statDone").textContent = data.stats.done;
+      document.getElementById("statPending").textContent = data.stats.running + data.stats.queued;
+      document.getElementById("statBubbles").textContent = data.stats.changed_bubbles;
+      document.getElementById("outputPathLabel").textContent = `输出目录：${data.output_dir}`;
+
+      const listEl = document.getElementById("taskList");
+      if (!data.tasks.length) {
+        listEl.innerHTML = '<div class="empty-state">还没有任务，把 Kmoe 的 .epub 漫画拖到上方区域即可自动开始批量转换</div>';
+        return;
+      }
+
+      listEl.innerHTML = data.tasks.map(t => {
+        const pct = t.total_pages > 0 ? Math.min(100, Math.round((t.processed_pages / t.total_pages) * 100)) : (t.status === "done" ? 100 : 0);
+        const hasPrev = t.previews && t.previews.length > 0;
+        return `
+          <div class="task-item">
+            <div class="task-top">
+              <div class="task-title-wrap">
+                <span class="badge ${t.status}">${statusText(t.status)}</span>
+                <span class="task-name" title="${t.filename}">${t.filename}</span>
+              </div>
+              <div class="task-actions">
+                ${hasPrev ? `<button class="btn-sm" onclick="openPreview('${t.id}')">🔍 效果对比 (${t.previews.length})</button>` : ""}
+                ${t.kfx_name ? `<a class="btn btn-sm btn-green" href="/api/download/${t.id}/kfx">⬇ 下载 KFX</a>` : ""}
+                ${t.epub_name ? `<a class="btn btn-sm" href="/api/download/${t.id}/epub">⬇ 下载 EPUB</a>` : ""}
+                ${(t.status === "queued" || t.status === "converting") ? `<button class="btn-sm btn-danger" onclick="cancelTask('${t.id}')">取消</button>` : ""}
+                ${(t.status === "error" || t.status === "cancelled") ? `<button class="btn-sm" onclick="retryTask('${t.id}')">重试</button>` : ""}
+                ${(t.status !== "converting" && t.status !== "exporting_kfx") ? `<button class="btn-sm" onclick="deleteTask('${t.id}')">删除</button>` : ""}
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar">
+                <div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${t.status === 'exporting_kfx' ? 96 : pct}%"></div>
+              </div>
+              <span style="font-size:12px;color:var(--muted);min-width:44px;text-align:right;">${pct}%</span>
+            </div>
+            <div class="task-meta">
+              <span>进度：${t.processed_pages} / ${t.total_pages || "?"} 页 · 已转换 ${t.changed_bubbles} 个繁体气泡（检测白底框 ${t.total_bubbles} 个）</span>
+              <span>格式：${t.export_format.toUpperCase()} · 词库：${t.opencc_config}${t.elapsed_sec ? ` · 耗时 ${t.elapsed_sec}s` : ""}</span>
+            </div>
+            ${t.error ? `<div class="error-msg">${t.error}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function cancelTask(id) { await fetch(`/api/tasks/${id}/cancel`, { method: "POST" }); fetchStatus(); }
+    async function retryTask(id) { await fetch(`/api/tasks/${id}/retry`, { method: "POST" }); fetchStatus(); }
+    async function deleteTask(id) { await fetch(`/api/tasks/${id}`, { method: "DELETE" }); fetchStatus(); }
+    async function clearFinished() { await fetch("/api/clear-finished", { method: "POST" }); fetchStatus(); }
+    async function openOutputDir() { await fetch("/api/open-output-dir", { method: "POST" }); }
+
+    function openPreview(tid) {
+      if (!latestState) return;
+      const task = latestState.tasks.find(x => x.id === tid);
+      if (!task || !task.previews || !task.previews.length) return;
+      activePreviewTask = task;
+      activePreviewIdx = 0;
+      renderPreview();
+      document.getElementById("previewModal").classList.add("open");
+    }
+
+    function renderPreview() {
+      const p = activePreviewTask.previews[activePreviewIdx];
+      document.getElementById("previewTitle").textContent =
+        `${activePreviewTask.filename} · 第 ${p.page} 页（本页转换 ${p.changed_bubbles} 个白底繁体气泡）`;
+      document.getElementById("prevOrig").src = `/api/preview/${activePreviewTask.id}/${p.orig_file}`;
+      document.getElementById("prevSimp").src = `/api/preview/${activePreviewTask.id}/${p.simp_file}`;
+      document.getElementById("previewPager").innerHTML = activePreviewTask.previews.map((item, idx) =>
+        `<button class="btn-sm ${idx === activePreviewIdx ? 'btn-primary' : ''}" onclick="switchPreview(${idx})">第 ${item.page} 页</button>`
+      ).join("");
+    }
+
+    function switchPreview(idx) { activePreviewIdx = idx; renderPreview(); }
+    function closePreview() { document.getElementById("previewModal").classList.remove("open"); }
+
+    fetchStatus();
+    setInterval(fetchStatus, 1500);
+  </script>
+</body>
+</html>

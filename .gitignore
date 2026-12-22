@@ -1,0 +1,31 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local runtime workspace (uploaded manga, temp frames, previews)
+workspace/
+
+# Personal one-off helper scripts
+progress_watcher.py
+
+# Manga / ebook binaries
+*.kfx
+*.epub
+*.mobi
+*.azw3
+*.cbz
+*.cbr
+*.zip
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+*.log
+.env
