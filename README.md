@@ -21,51 +21,43 @@
 
 ---
 
-## 快速开始
+## 快速开始（下载即用）
 
-### macOS（推荐，启用 Apple Vision 双引擎）
+前提：电脑已安装 **Python 3.10+**（[官网下载](https://www.python.org/downloads/)，Windows 安装时请勾选 `Add Python to PATH`）。
+
+### 方式一：一键双击启动（推荐小白）
+
+1. 点击本仓库右上角绿色 **`Code` → `Download ZIP`** 下载并解压（或 `git clone https://github.com/dagongzhanshi1/manga-t2s-studio.git`）。
+2. **macOS 用户**：双击 `start.command`（如提示权限不足，终端执行一次 `chmod +x start.command`）。
+3. **Windows 用户**：双击 `start.bat`。
+
+首次运行会自动创建 `.venv` 虚拟环境并安装依赖，完成后自动打开浏览器：`http://127.0.0.1:8765`
+
+### 方式二：命令行手动启动
 
 ```bash
 git clone https://github.com/dagongzhanshi1/manga-t2s-studio.git
 cd manga-t2s-studio
 
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn server:app --host 127.0.0.1 --port 8765
-```
-
-或者在 macOS 中直接双击根目录下的 `start.command`（首次运行如有权限提示，可执行 `chmod +x start.command`）。
-
-### Windows（自动切换纯本地 RapidOCR 模式）
-
-```powershell
-git clone https://github.com/dagongzhanshi1/manga-t2s-studio.git
-cd manga-t2s-studio
-
-python -m venv .venv
-.venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
 > **Windows 兼容性说明**：Windows 上无法调用苹果的 Apple Vision，程序会自动回退到纯本地 **RapidOCR 高置信度严格模式**（阈值 `>= 0.90`，同样遵循「宁可保守不乱改」原则），自动调用 Windows 系统字体（微软雅黑 / 黑体）以及 Windows 版 Calibre（`C:\Program Files\Calibre2\ebook-convert.exe`）。
 
-启动后浏览器打开：`http://127.0.0.1:8765`
-
 默认导出目录为 `~/Downloads/Manga_Simplified_KFX`，**支持在网页界面直接点击「选择文件夹」或手动输入路径随时修改**（自动持久化保存）。
 
 ---
 
-## 可选：启用 Kindle KFX 原生导出
+## 可选：启用 Kindle KFX 原生导出（Calibre 不是必须的）
 
-如果你需要直接导出 `.kfx` 格式（Kindle 满屏高清无白边）：
-
-1. 安装 [Calibre](https://calibre-ebook.com/)（macOS 默认路径 `/Applications/calibre.app`）。
-2. 在 Calibre 中安装 **KFX Output** 插件，并安装 Amazon **Kindle Previewer 3**（KFX Output 插件依赖）。
-3. 重启本工具，界面右上角状态亮起 **`KFX 原生导出已就绪`** 即可直接导出 KFX。
-
-> 如未安装 Calibre / KFX Output，也可选择导出 **EPUB** 或 **CBZ**，同样完全离线可用。
+- **不装 Calibre 也能直接用**：程序启动后会自动检测是否安装了 Calibre。如果没有检测到，界面会自动弹出提示并切换为 **EPUB / CBZ 离线模式**，直接拖入 `.epub` / `.cbz` / `.zip` 即可完成繁转简并导出。
+- **如需导入/导出 Kindle 满屏高清 `.kfx` 格式**：
+  1. 安装 [Calibre](https://calibre-ebook.com/)（macOS 默认 `/Applications/calibre.app`，Windows 默认 `C:\Program Files\Calibre2`）。
+  2. 在 Calibre 中安装 **KFX Output** 插件，并安装 Amazon **Kindle Previewer 3**（KFX Output 插件依赖）。
+  3. 重启本工具，界面右上角状态亮起 **`KFX 原生导出已就绪`** 即可直接导出 KFX。
 
 ---
 

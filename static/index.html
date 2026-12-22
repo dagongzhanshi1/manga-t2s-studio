@@ -236,6 +236,27 @@
     .output-dir-bar input[type="text"]:focus { border-color: var(--accent); }
     .dir-toast { font-size: 12px; color: var(--green); }
     .dir-toast.err { color: #fca5a5; }
+    .calibre-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .calibre-banner.show { display: flex; }
+    .calibre-banner a {
+      color: #fbbf24;
+      text-decoration: underline;
+      font-weight: 600;
+    }
 
     .dropzone {
       border: 2px dashed #31394f;
@@ -485,6 +506,12 @@
     </div>
 
     <div class="card">
+      <div id="calibreBanner" class="calibre-banner">
+        <div>
+          💡 <strong>未检测到 Calibre</strong>：已自动切换为 <strong>EPUB / CBZ 离线模式</strong>（可直接拖入 <code>.epub</code> / <code>.cbz</code> / <code>.zip</code> 转换）。如需导入或导出 Kindle 原生 <code>.kfx</code> 格式，请安装
+          <a href="https://calibre-ebook.com/" target="_blank" rel="noopener">Calibre</a> 及 KFX Output 插件后重启本工具。
+        </div>
+      </div>
       <div class="config-bar">
         <label class="field">
           导出格式
@@ -576,6 +603,7 @@
     let latestState = null;
     let activePreviewTask = null;
     let activePreviewIdx = 0;
+    let calibreAutoSwitched = false;
 
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
@@ -647,12 +675,20 @@
 
     function render(data) {
       const kfxEl = document.getElementById("kfxStatus");
+      const bannerEl = document.getElementById("calibreBanner");
+      const formatSel = document.getElementById("exportFormat");
       if (data.kfx_available) {
         kfxEl.className = "pill ok";
         kfxEl.innerHTML = '<span class="dot"></span>KFX 原生导出已就绪';
+        if (bannerEl) bannerEl.classList.remove("show");
       } else {
         kfxEl.className = "pill";
-        kfxEl.innerHTML = '<span class="dot"></span>未检测到 Calibre';
+        kfxEl.innerHTML = '<span class="dot"></span>未检测到 Calibre（EPUB 模式）';
+        if (bannerEl) bannerEl.classList.add("show");
+        if (!calibreAutoSwitched && formatSel && formatSel.value !== "epub") {
+          formatSel.value = "epub";
+          calibreAutoSwitched = true;
+        }
       }
 
       document.getElementById("statTotal").textContent = data.stats.total;
