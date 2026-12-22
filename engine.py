@@ -24,6 +24,11 @@ DEFAULT_FONT_CANDIDATES = [
     (os.path.expanduser("~/Library/Fonts/NotoSansCJK.ttc"), 17),
     ("/System/Library/Fonts/STHeiti Medium.ttc", 0),
     ("/System/Library/Fonts/PingFang.ttc", 0),
+    (r"C:\Windows\Fonts\msyh.ttc", 0),       # Windows 微软雅黑
+    (r"C:\Windows\Fonts\msyhbd.ttc", 0),     # Windows 微软雅黑 Bold
+    (r"C:\Windows\Fonts\simhei.ttf", 0),     # Windows 黑体
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", 0),
 ]
 
 FONT_WEIGHT_INDICES = {

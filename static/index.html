@@ -208,6 +208,34 @@
     }
     .field select:focus { border-color: var(--accent); }
     .field input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+    .output-dir-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      background: rgba(24, 28, 39, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .output-dir-bar input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      outline: none;
+    }
+    .output-dir-bar input[type="text"]:focus { border-color: var(--accent); }
+    .dir-toast { font-size: 12px; color: var(--green); }
+    .dir-toast.err { color: #fca5a5; }
 
     .dropzone {
       border: 2px dashed #31394f;
@@ -488,6 +516,14 @@
         </label>
       </div>
 
+      <div class="output-dir-bar">
+        <span>导出目录</span>
+        <input type="text" id="outputDirInput" placeholder="输入或选择导出文件夹路径…" onkeydown="if(event.key==='Enter') saveOutputDir()" />
+        <button class="btn-sm" type="button" onclick="chooseOutputDir()">📁 选择文件夹</button>
+        <button class="btn-sm btn-primary" type="button" onclick="saveOutputDir()">应用</button>
+        <span id="dirToast" class="dir-toast"></span>
+      </div>
+
       <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
         <input id="fileInput" type="file" multiple accept=".kfx,.kfx-zip,.epub,.mobi,.azw3,.azw,.cbz,.zip" style="display:none" />
         <h2>把几十本漫画直接拖到这里，松手即自动批量转换</h2>
@@ -624,6 +660,14 @@
       document.getElementById("statPending").textContent = data.stats.running + data.stats.queued;
       document.getElementById("statBubbles").textContent = data.stats.changed_bubbles;
       document.getElementById("outputPathLabel").textContent = `输出目录：${data.output_dir}`;
+      const dirInput = document.getElementById("outputDirInput");
+      if (dirInput && document.activeElement !== dirInput) {
+        dirInput.value = data.output_dir;
+      }
+      const uploadHint = document.getElementById("uploadHint");
+      if (uploadHint && !uploadHint.dataset.busy) {
+        uploadHint.textContent = `支持直接拖入 .kfx / .epub / .mobi / .azw3 / .cbz / .zip · 自动排队逐本转简体并导出到 ${data.output_dir}`;
+      }
 
       const listEl = document.getElementById("taskList");
       if (!data.tasks.length) {
@@ -671,6 +715,50 @@
     async function deleteTask(id) { await fetch(`/api/tasks/${id}`, { method: "DELETE" }); fetchStatus(); }
     async function clearFinished() { await fetch("/api/clear-finished", { method: "POST" }); fetchStatus(); }
     async function openOutputDir() { await fetch("/api/open-output-dir", { method: "POST" }); }
+
+    function showDirToast(msg, isErr = false) {
+      const el = document.getElementById("dirToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isErr ? "dir-toast err" : "dir-toast";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.textContent = ""; }, 3000);
+    }
+
+    async function saveOutputDir() {
+      const input = document.getElementById("outputDirInput");
+      const path = (input.value || "").trim();
+      if (!path) { showDirToast("路径不能为空", true); return; }
+      try {
+        const resp = await fetch("/api/output-dir", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "设置失败");
+        input.value = data.path;
+        showDirToast("✓ 已更新导出目录");
+        fetchStatus();
+      } catch (err) {
+        showDirToast(err.message, true);
+      }
+    }
+
+    async function chooseOutputDir() {
+      try {
+        const resp = await fetch("/api/choose-output-dir", { method: "POST" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "选择失败");
+        if (data.ok && data.path) {
+          document.getElementById("outputDirInput").value = data.path;
+          showDirToast("✓ 已更新导出目录");
+          fetchStatus();
+        }
+      } catch (err) {
+        showDirToast(err.message, true);
+      }
+    }
 
     function openPreview(tid) {
       if (!latestState) return;

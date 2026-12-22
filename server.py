@@ -1,7 +1,9 @@
+import json
 import os
 import queue
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -9,19 +11,46 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from converter import convert_epub_or_cbz, is_kfx_available
-from engine import MangaT2SEngine
+from engine import HAS_APPLE_VISION, MangaT2SEngine
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "detector-v4-s_int8.onnx"
 WORK_DIR = BASE_DIR / "workspace"
 UPLOAD_DIR = WORK_DIR / "uploads"
 PREVIEW_ROOT = WORK_DIR / "previews"
-OUTPUT_DIR = Path.home() / "Downloads" / "Manga_Simplified_KFX"
+SETTINGS_FILE = WORK_DIR / "settings.json"
+DEFAULT_OUTPUT_DIR = Path.home() / "Downloads" / "Manga_Simplified_KFX"
+
+
+def _load_output_dir() -> Path:
+    try:
+        if SETTINGS_FILE.exists():
+            data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+            raw = (data.get("output_dir") or "").strip()
+            if raw:
+                p = Path(os.path.expanduser(raw)).resolve()
+                p.mkdir(parents=True, exist_ok=True)
+                return p
+    except Exception:
+        pass
+    DEFAULT_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    return DEFAULT_OUTPUT_DIR
+
+
+def _save_output_dir(path: Path) -> None:
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(
+        json.dumps({"output_dir": str(path)}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+OUTPUT_DIR = _load_output_dir()
 
 for d in (UPLOAD_DIR, PREVIEW_ROOT, OUTPUT_DIR):
     d.mkdir(parents=True, exist_ok=True)
@@ -170,6 +199,7 @@ class TaskManager:
         total_changed_bubbles = sum(i["changed_bubbles"] for i in items)
         return {
             "kfx_available": is_kfx_available(),
+            "ocr_engine": "Apple Vision + RapidOCR" if HAS_APPLE_VISION else "RapidOCR (跨平台模式)",
             "output_dir": str(OUTPUT_DIR),
             "stats": {
                 "total": total,
@@ -348,7 +378,71 @@ def api_preview(tid: str, filename: str):
     return FileResponse(p)
 
 
+@app.post("/api/output-dir")
+def api_set_output_dir(payload: Dict = Body(...)):
+    global OUTPUT_DIR
+    raw = str(payload.get("path", "")).strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="导出目录路径不能为空")
+    try:
+        target = Path(os.path.expanduser(raw)).resolve()
+        target.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"无法创建或访问该目录：{e}")
+    OUTPUT_DIR = target
+    _save_output_dir(target)
+    return {"ok": True, "path": str(OUTPUT_DIR)}
+
+
+@app.post("/api/choose-output-dir")
+def api_choose_output_dir():
+    global OUTPUT_DIR
+    selected = ""
+    try:
+        if sys.platform == "darwin":
+            script = 'POSIX path of (choose folder with prompt "选择漫画导出目录")'
+            proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+            if proc.returncode != 0:
+                return {"ok": False, "cancelled": True, "path": str(OUTPUT_DIR)}
+            selected = proc.stdout.strip()
+        elif sys.platform == "win32":
+            ps = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$f.Description = '选择漫画导出目录'; "
+                "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
+            )
+            proc = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
+            selected = proc.stdout.strip()
+            if not selected:
+                return {"ok": False, "cancelled": True, "path": str(OUTPUT_DIR)}
+        else:
+            if shutil.which("zenity"):
+                proc = subprocess.run(
+                    ["zenity", "--file-selection", "--directory", "--title=选择漫画导出目录"],
+                    capture_output=True,
+                    text=True,
+                )
+                selected = proc.stdout.strip()
+            if not selected:
+                return {"ok": False, "cancelled": True, "path": str(OUTPUT_DIR)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"打开系统文件夹选择器失败：{e}")
+
+    target = Path(selected).resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    OUTPUT_DIR = target
+    _save_output_dir(target)
+    return {"ok": True, "path": str(OUTPUT_DIR)}
+
+
 @app.post("/api/open-output-dir")
 def api_open_output_dir():
-    subprocess.Popen(["open", str(OUTPUT_DIR)])
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", str(OUTPUT_DIR)])
+    elif sys.platform == "win32":
+        os.startfile(str(OUTPUT_DIR))
+    else:
+        subprocess.Popen(["xdg-open", str(OUTPUT_DIR)])
     return {"ok": True, "path": str(OUTPUT_DIR)}

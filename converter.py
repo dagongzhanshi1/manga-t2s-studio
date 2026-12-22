@@ -1,25 +1,65 @@
-import fcntl
+from contextlib import contextmanager
 import io
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import zipfile
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 from PIL import Image
 
 from engine import MangaT2SEngine
 
-CALIBRE_EBOOK_CONVERT = "/Applications/calibre.app/Contents/MacOS/ebook-convert"
+_CALIBRE_THREAD_LOCK = threading.Lock()
+
+
+def _find_calibre_tool(tool_name: str) -> Optional[str]:
+    found = shutil.which(tool_name)
+    if found:
+        return found
+    candidates = [
+        f"/Applications/calibre.app/Contents/MacOS/{tool_name}",
+        rf"C:\Program Files\Calibre2\{tool_name}.exe",
+        rf"C:\Program Files (x86)\Calibre2\{tool_name}.exe",
+        f"/usr/bin/{tool_name}",
+        f"/usr/local/bin/{tool_name}",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+@contextmanager
+def _calibre_lock():
+    with _CALIBRE_THREAD_LOCK:
+        if fcntl is not None:
+            lock_path = Path(tempfile.gettempdir()) / "calibre_kfx_io.lock"
+            with open(lock_path, "w") as lock_f:
+                fcntl.flock(lock_f, fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(lock_f, fcntl.LOCK_UN)
+        else:
+            yield
+
+
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 SKIP_NAME_PATTERNS = ("cover", "createby", "theend", "logo", "credit")
 
 
 def is_kfx_available() -> bool:
-    return os.path.exists(CALIBRE_EBOOK_CONVERT)
+    return _find_calibre_tool("ebook-convert") is not None
 
 
 def should_skip_image(filename: str, skip_cover: bool = True) -> bool:
@@ -63,7 +103,8 @@ def convert_epub_or_cbz(
     temp_converted_epub: Optional[Path] = None
     ext_lower = in_path.suffix.lower()
     if ext_lower in (".mobi", ".azw3", ".azw", ".kfx", ".kfx-zip"):
-        if not is_kfx_available():
+        ebook_convert = _find_calibre_tool("ebook-convert")
+        if not ebook_convert:
             raise RuntimeError("处理 .kfx/.mobi/.azw3 需要 Calibre ebook-convert")
         if progress_cb:
             progress_cb(
@@ -78,16 +119,12 @@ def convert_epub_or_cbz(
             )
         tmp_dir = Path(tempfile.mkdtemp(prefix="manga_unpack_"))
         temp_converted_epub = tmp_dir / f"{in_path.stem}.epub"
-        with open("/tmp/calibre_kfx_io.lock", "w") as lock_f:
-            fcntl.flock(lock_f, fcntl.LOCK_EX)
-            try:
-                proc = subprocess.run(
-                    [CALIBRE_EBOOK_CONVERT, str(in_path), str(temp_converted_epub)],
-                    capture_output=True,
-                    text=True,
-                )
-            finally:
-                fcntl.flock(lock_f, fcntl.LOCK_UN)
+        with _calibre_lock():
+            proc = subprocess.run(
+                [ebook_convert, str(in_path), str(temp_converted_epub)],
+                capture_output=True,
+                text=True,
+            )
         if proc.returncode != 0 or not temp_converted_epub.exists():
             shutil.rmtree(tmp_dir, ignore_errors=True)
             err_tail = (proc.stderr or proc.stdout or "")[-500:]
@@ -239,12 +276,16 @@ def convert_epub_or_cbz(
             )
 
         # Ensure valid Title/Author metadata if source KFX had "Unknown"
-        cmd = [CALIBRE_EBOOK_CONVERT, str(out_archive_path), str(final_kfx_path)]
-        meta_check = subprocess.run(
-            ["/Applications/calibre.app/Contents/MacOS/ebook-meta", str(out_archive_path)],
-            capture_output=True,
-            text=True,
-        ).stdout
+        ebook_convert = _find_calibre_tool("ebook-convert")
+        ebook_meta = _find_calibre_tool("ebook-meta")
+        cmd = [ebook_convert, str(out_archive_path), str(final_kfx_path)]
+        meta_check = ""
+        if ebook_meta:
+            meta_check = subprocess.run(
+                [ebook_meta, str(out_archive_path)],
+                capture_output=True,
+                text=True,
+            ).stdout
         m_title = re.search(r"^Title\s*:\s*(.+)$", meta_check, re.MULTILINE)
         if not m_title or m_title.group(1).strip().lower() == "unknown":
             clean_title = re.sub(r"_简体$", "", simp_stem).strip()
@@ -253,12 +294,8 @@ def convert_epub_or_cbz(
                 cmd += ["--title", f"{parts[0]} - {parts[1]}", "--authors", parts[2].replace(",", " & ")]
             else:
                 cmd += ["--title", clean_title]
-        with open("/tmp/calibre_kfx_io.lock", "w") as lock_f:
-            fcntl.flock(lock_f, fcntl.LOCK_EX)
-            try:
-                proc = subprocess.run(cmd, capture_output=True, text=True)
-            finally:
-                fcntl.flock(lock_f, fcntl.LOCK_UN)
+        with _calibre_lock():
+            proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0 or not final_kfx_path.exists():
             err_tail = (proc.stderr or proc.stdout or "")[-600:]
             raise RuntimeError(f"KFX 导出失败: {err_tail}")

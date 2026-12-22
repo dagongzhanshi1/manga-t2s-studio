@@ -21,9 +21,9 @@
 
 ---
 
-## 快速开始（macOS 推荐）
+## 快速开始
 
-### 1. 克隆仓库并安装依赖
+### macOS（推荐，启用 Apple Vision 双引擎）
 
 ```bash
 git clone https://github.com/dagongzhanshi1/manga-t2s-studio.git
@@ -32,22 +32,28 @@ cd manga-t2s-studio
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-> 推荐使用 **macOS（Apple Silicon）** 以启用系统级 Apple Vision 神经引擎加速；Linux / Windows 同样可安装并自动使用 RapidOCR。
-
-### 2. 启动工作台
-
-```bash
-source .venv/bin/activate
 uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
 或者在 macOS 中直接双击根目录下的 `start.command`（首次运行如有权限提示，可执行 `chmod +x start.command`）。
 
-启动后浏览器会自动打开：`http://127.0.0.1:8765`
+### Windows（自动切换纯本地 RapidOCR 模式）
 
-转换后的文件默认保存在：`~/Downloads/Manga_Simplified_KFX`
+```powershell
+git clone https://github.com/dagongzhanshi1/manga-t2s-studio.git
+cd manga-t2s-studio
+
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn server:app --host 127.0.0.1 --port 8765
+```
+
+> **Windows 兼容性说明**：Windows 上无法调用苹果的 Apple Vision，程序会自动回退到纯本地 **RapidOCR 高置信度严格模式**（阈值 `>= 0.90`，同样遵循「宁可保守不乱改」原则），自动调用 Windows 系统字体（微软雅黑 / 黑体）以及 Windows 版 Calibre（`C:\Program Files\Calibre2\ebook-convert.exe`）。
+
+启动后浏览器打开：`http://127.0.0.1:8765`
+
+默认导出目录为 `~/Downloads/Manga_Simplified_KFX`，**支持在网页界面直接点击「选择文件夹」或手动输入路径随时修改**（自动持久化保存）。
 
 ---
 
